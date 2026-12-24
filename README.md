@@ -8,7 +8,7 @@ match video against the tracking, so the dashboard plays the video with every pl
 it, above a 2D replay of all 90 minutes. The results go into a static web app (desktop and phone) and a written
 analysis.
 
-**Live demo:** _add your GitHub Pages link here after the first deploy_ ·
+**Live demo:** https://xfrih.github.io/match-replay-analytics/ ·
 **Analysis notebook:** [`soccertrack_analysis.ipynb`](notebooks/soccertrack_analysis.ipynb)
 
 ![Scoreboard, highlight clip synced with the 2D replay](docs/images/overview.png)
