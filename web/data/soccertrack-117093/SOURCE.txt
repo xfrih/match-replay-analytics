@@ -1,0 +1,4 @@
+Derived from SoccerTrack v2 (https://huggingface.co/datasets/atomscott/soccertrack-v2), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+Changes: positions downsampled to 5 Hz and smoothed, events converted to this project's schema, metrics computed by this project.
+Cite: Scott, A., Uchida, I., Kuroda, K., Kim, Y. and Fujii, K. (2025). SoccerTrack v2: A Full-Pitch Panoramic Video Dataset for Game State Reconstruction and Ball Action Spotting. arXiv:2508.01802.
+Highlight clips: frames of the SoccerTrack v2 panorama, cropped by this project's virtual camera, scaled to 1280 x 720 and re-encoded (H.264, no audio).

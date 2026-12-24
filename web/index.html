@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e0e10">
+  <title>Match Replay Analytics</title>
+  <meta name="description" content="Football tracking-data analytics: real match video synced with a 2D replay, attack momentum, a key-event timeline, team shape, pressing, passing networks and physical metrics for University of Tsukuba vs University of Tsukuba B, built from the SoccerTrack v2 dataset.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2326262a'/%3E%3Ccircle cx='11.5' cy='16' r='4' fill='%23338ced'/%3E%3Ccircle cx='20.5' cy='16' r='4' fill='%23e76624'/%3E%3C/svg%3E">
+  <link rel="preload" href="assets/fonts/geist-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/geist-mono-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/style.css">
+  <script type="module" src="assets/js/main.js"></script>
+</head>
+<body>
+<div class="app">
+  <aside class="rail" aria-label="Main">
+    <a class="rail-logo" href="#replay" data-view-link="replay" aria-label="Match Replay Analytics, replay">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.6" cy="12" r="3.6" fill="var(--home)"/><circle cx="15.4" cy="12" r="3.6" fill="var(--away)"/></svg>
+    </a>
+    <span class="rail-label">Menu</span>
+    <nav class="rail-nav" aria-label="Views">
+      <a href="#replay" data-view-link="replay" title="Replay" aria-label="Replay">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path class="fill" d="M10.2 9.3v5.4l4.6-2.7z"/></svg></a>
+      <a href="#overview" data-view-link="overview" title="Overview" aria-label="Overview">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19v-6M10 19V7M15 19v-9M20 19v-4M3 19h18"/></svg></a>
+      <a href="#findings" data-view-link="findings" title="Findings" aria-label="Findings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/></svg></a>
+      <a href="#players" data-view-link="players" title="Players" aria-label="Players">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.5" cy="8" r="3.5"/><path d="M3.5 19.5v-1a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v1M16 4.6a3.5 3.5 0 0 1 0 6.8M20.5 19.5v-1a4 4 0 0 0-2.6-3.75"/></svg></a>
+    </nav>
+    <span class="rail-label">Others</span>
+    <nav class="rail-nav" aria-label="Others">
+      <a href="#method" data-view-link="method" title="Method" aria-label="Method">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h6a3 3 0 0 1 3 3v12a2.5 2.5 0 0 0-2.5-2.5H3zM21 5h-6a3 3 0 0 0-3 3v12a2.5 2.5 0 0 1 2.5-2.5H21z"/></svg></a>
+      <a href="https://huggingface.co/datasets/atomscott/soccertrack-v2" target="_blank" rel="noopener" title="Dataset (SoccerTrack v2)" aria-label="Dataset, opens in a new tab">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="2.5"/><path d="M4 5.5v13c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5v-13M4 12c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5"/></svg></a>
+    </nav>
+    <button type="button" class="rail-bottom" data-open-shortcuts title="Keyboard shortcuts" aria-label="Keyboard shortcuts">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7.5 14h9"/></svg>
+    </button>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <a class="brand" href="#replay" data-view-link="replay">Match Replay <span>Analytics</span></a>
+      <div class="search" role="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+        <input id="search" type="search" placeholder="Search players, events, views" autocomplete="off" spellcheck="false"
+          aria-label="Search players, events and views" role="combobox" aria-controls="search-results" aria-expanded="false" aria-autocomplete="list">
+        <kbd class="search-kbd">Ctrl K</kbd>
+        <div class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></div>
+      </div>
+      <div class="topbar-actions">
+        <label class="sr-only" for="game-select">Match</label>
+        <select id="game-select" hidden></select>
+        <button type="button" class="icon-btn" data-open-shortcuts title="Keyboard shortcuts" aria-label="Keyboard shortcuts">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7.5 14h9"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="page">
+      <section class="match-head" aria-labelledby="match-title">
+        <nav class="crumbs" id="eyebrow" aria-label="Breadcrumb"><span>Football tracking data</span></nav>
+        <div class="match-row">
+          <h1 class="match-title" id="match-title">
+            <span class="team-mark home" aria-hidden="true"></span>
+            <span data-team-full="home">Home</span>
+            <span class="match-score" id="score">–</span>
+            <span data-team-full="away">Away</span>
+            <span class="team-mark away" aria-hidden="true"></span>
+          </h1>
+          <div class="match-status">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+            <span id="match-date">Full time</span>
+          </div>
+        </div>
+        <div class="scorers-row">
+          <span class="scorers-team"><span class="key home" aria-hidden="true"></span><ul class="scorers" id="scorers-home" aria-label="Home goals"></ul></span>
+          <span class="scorers-team"><span class="key away" aria-hidden="true"></span><ul class="scorers" id="scorers-away" aria-label="Away goals"></ul></span>
+        </div>
+      </section>
+
+      <nav class="tabs" aria-label="Views">
+        <a href="#replay" data-view-link="replay">Replay</a>
+        <a href="#overview" data-view-link="overview">Overview</a>
+        <a href="#findings" data-view-link="findings">Findings</a>
+        <a href="#flow" data-view-link="flow">Match flow</a>
+        <a href="#shape" data-view-link="shape">Team shape</a>
+        <a href="#network" data-view-link="network">Passing</a>
+        <a href="#shots" data-view-link="shots">Shots</a>
+        <a href="#players" data-view-link="players">Players</a>
+        <a href="#method" data-view-link="method">Method</a>
+      </nav>
+
+      <!-- ============================================================ replay -->
+      <section class="view" id="view-replay" data-view="replay" aria-label="Replay">
+        <div class="replay-grid">
+          <div class="col col-side">
+            <div class="pane pane-list">
+              <div class="pane-head">
+                <h2 class="label">Highlights <span class="count" id="clip-count"></span></h2>
+                <div class="segmented" id="clip-filter" role="group" aria-label="Filter highlights" data-video-only hidden>
+                  <button type="button" data-filter="all" aria-pressed="true">All</button>
+                  <button type="button" data-filter="goal" aria-pressed="false">Goals</button>
+                  <button type="button" data-filter="chance" aria-pressed="false">Chances</button>
+                </div>
+              </div>
+              <div class="clip-list" id="clip-list" role="group" aria-label="Video source"></div>
+              <input type="file" id="video-file" accept="video/mp4" multiple hidden>
+              <p class="video-note" id="video-note">This match has no video. The 2D replay covers the whole match.</p>
+            </div>
+
+            <div class="pane pane-live">
+              <div class="pane-block">
+                <div class="pane-head"><h2 class="label">Live</h2><span class="pane-meta" id="live-clock"></span></div>
+                <div class="live-score">
+                  <span class="live-team"><span class="key home"></span><span data-team-name="home">Home</span></span>
+                  <span class="live-num" id="live-score">0 – 0</span>
+                  <span class="live-team away"><span data-team-name="away">Away</span><span class="key away"></span></span>
+                </div>
+                <div class="live-rows" id="live-rows"></div>
+              </div>
+              <div class="pane-block">
+                <div class="pane-head"><h2 class="label">Selected player</h2></div>
+                <div class="selected-player" id="selected-player"><p class="muted">Click a player on the pitch to follow them.</p></div>
+              </div>
+              <div class="pane-block">
+                <div class="pane-head"><h2 class="label">Event log</h2></div>
+                <ul class="ticker" id="ticker" aria-live="off"></ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="col col-main">
+            <div class="stage-top">
+              <div class="stage-head">
+                <div class="stage-title">
+                  <h2 id="stage-title">2D replay</h2>
+                  <div class="stage-sub" id="stage-sub">Tracking data at 5 frames a second</div>
+                </div>
+                <button type="button" class="btn-primary" id="share" title="Copy a link that opens the replay at this moment">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 14.5l5-5M10.5 6.5l1.2-1.2a4 4 0 0 1 5.7 5.7l-1.2 1.2M13.5 17.5l-1.2 1.2a4 4 0 0 1-5.7-5.7l1.2-1.2"/></svg>
+                  <span>Share moment</span>
+                </button>
+              </div>
+
+              <div class="player" id="player">
+                <div class="video-panel" id="video-panel" hidden>
+                  <div class="video-box" id="video-box">
+                    <video id="video" muted playsinline preload="auto" disablepictureinpicture></video>
+                    <canvas id="video-overlay" aria-hidden="true"></canvas>
+                    <div class="score-bug" aria-hidden="true">
+                      <span class="bug-team home"><i></i><b data-team-code="home">HOM</b></span>
+                      <span class="bug-score" id="bug-score">0–0</span>
+                      <span class="bug-team away"><b data-team-code="away">AWY</b><i></i></span>
+                      <span class="bug-clock" id="bug-clock">00:00</span>
+                    </div>
+                    <div class="video-badge" id="video-badge"></div>
+                    <button type="button" class="video-play" id="video-play" aria-label="Play">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M8.5 5.8v12.4L19 12z"/></svg>
+                    </button>
+                    <div class="video-empty" id="video-empty" hidden>
+                      <p id="video-empty-text">No video for this moment.</p>
+                      <div class="video-empty-actions">
+                        <button type="button" class="btn-primary" id="video-nearest">Watch the nearest highlight</button>
+                        <button type="button" data-open-video>Open the match video…</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="transport">
+                  <div class="t-buttons">
+                    <button type="button" class="icon-btn play" id="play" aria-label="Play">
+                      <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M8 5.8v12.4L18.5 12z"/></svg>
+                      <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M7 5.5h3.5v13H7zM13.5 5.5H17v13h-3.5z"/></svg>
+                    </button>
+                    <button type="button" class="icon-btn" id="prev-clip" aria-label="Previous highlight" title="Previous highlight" data-video-only hidden>
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 5.5v13"/><path class="fill" d="M18.5 6v12L9.5 12z"/></svg></button>
+                    <button type="button" class="icon-btn" id="next-clip" aria-label="Next highlight" title="Next highlight" data-video-only hidden>
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M5.5 6v12l9-6z"/><path d="M17.5 5.5v13"/></svg></button>
+                    <button type="button" class="icon-btn text" id="back" aria-label="Back 10 seconds" title="Back 10 s">−10</button>
+                    <button type="button" class="icon-btn text" id="fwd" aria-label="Forward 10 seconds" title="Forward 10 s">+10</button>
+                  </div>
+                  <div class="clock" id="clock" aria-live="off">00:00.0<small>1st half</small></div>
+                  <div class="scrubber" id="scrubber">
+                    <div class="scrub-track"></div>
+                    <div class="scrub-fill" id="scrub-fill"></div>
+                    <div id="scrub-marks"></div>
+                    <input type="range" id="seek" min="0" max="1" value="0" step="1" aria-label="Match time">
+                  </div>
+                  <button type="button" class="icon-btn text speed" id="speed" aria-label="Playback speed 1×" title="Playback speed">1×</button>
+                  <button type="button" class="icon-btn" id="fullscreen" aria-label="Full screen" title="Full screen (F)" data-video-only hidden>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="stage-bottom">
+              <div class="chips" role="group" aria-label="Overlays">
+                <span class="chips-label">Pitch</span>
+                <label class="chip"><input type="checkbox" id="opt-trails" checked><span>Trails</span></label>
+                <label class="chip" title="Convex hull of each team's outfield players"><input type="checkbox" id="opt-shape"><span>Team shape</span></label>
+                <label class="chip" title="Each team's defensive line"><input type="checkbox" id="opt-lines" checked><span>Def. lines</span></label>
+                <label class="chip"><input type="checkbox" id="opt-events" checked><span>Passes &amp; shots</span></label>
+                <label class="chip" title="Shirt numbers on the markers"><input type="checkbox" id="opt-numbers" checked><span>Numbers</span></label>
+                <label class="chip" title="Speed labels on the pitch"><input type="checkbox" id="opt-speed"><span>Speed</span></label>
+                <span class="chips-label" data-video-only hidden>Video</span>
+                <label class="chip" data-video-only hidden title="Tracking rings at the players' feet"><input type="checkbox" id="opt-vrings" checked><span>Rings</span></label>
+                <label class="chip" data-video-only hidden title="Speed labels on the video"><input type="checkbox" id="opt-vspeed" checked><span>km/h</span></label>
+              </div>
+              <div class="pitch-wrap">
+                <canvas id="pitch" aria-label="2D replay of the match" role="img"></canvas>
+                <div class="loading" id="loading">
+                  <div>
+                    <div id="loading-text">Loading tracking data…</div>
+                    <div class="progress"><div id="loading-bar"></div></div>
+                  </div>
+                </div>
+              </div>
+              <p class="pitch-hint">Click a player to follow them · on the timeline, white dots are goals and grey dots shots · <kbd>?</kbd> for shortcuts</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ overview -->
+      <section class="view" id="view-overview" data-view="overview" aria-labelledby="overview-title" hidden>
+        <div class="view-head">
+          <h2 id="overview-title">Match overview</h2>
+          <p>Attack momentum, the headline numbers and every key event. Click a bar or an event to watch that moment.</p>
+        </div>
+        <div class="overview-grid">
+          <div class="ov-main">
+            <div class="card momentum-card">
+              <div class="card-head">
+                <h3 class="label">Attack momentum</h3>
+                <button type="button" class="table-toggle" data-table-for="momentum-chart" aria-pressed="false">Table view</button>
+              </div>
+              <div class="team-legend">
+                <span><span class="team-mark home" aria-hidden="true"></span><span data-team-name="home">Home</span></span>
+                <span><span data-team-name="away">Away</span><span class="team-mark away" aria-hidden="true"></span></span>
+              </div>
+              <div class="chart" id="momentum-chart"></div>
+              <p class="card-note" id="momentum-note"></p>
+            </div>
+            <div class="card stats-card">
+              <div class="card-head"><h3 class="label">Team stats</h3></div>
+              <div id="stats-card"></div>
+            </div>
+          </div>
+          <div class="card timeline-card">
+            <div class="card-head"><h3 class="label">Key events</h3></div>
+            <ol class="timeline" id="timeline"></ol>
+            <div class="legend timeline-legend" id="timeline-legend"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ findings -->
+      <section class="view" id="view-findings" data-view="findings" aria-labelledby="findings-title" hidden>
+        <div class="view-head">
+          <h2 id="findings-title">Key findings</h2>
+          <p>Generated from the data by the pipeline, not written by hand, so every number is reproducible and updates
+            when a metric definition changes.</p>
+        </div>
+        <div class="insights" id="insights"></div>
+      </section>
+
+      <!-- ============================================================ flow -->
+      <section class="view" id="view-flow" data-view="flow" aria-labelledby="flow-title" hidden>
+        <div class="view-head">
+          <h2 id="flow-title">Match flow</h2>
+          <p>Five-minute windows. Stoppage time joins the last window of each half, and running totals are per minute,
+            so the longer windows stay comparable.</p>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div class="filter-row">
+              <label class="sr-only" for="flow-metric">Metric</label>
+              <select id="flow-metric">
+                <option value="possession">Possession share</option>
+                <option value="distance_per_min">Distance covered (team, m/min)</option>
+                <option value="hsr_per_min">High-speed running (team, m/min)</option>
+                <option value="area_out">Compactness out of possession (hull area, m²)</option>
+                <option value="def_line_out">Defensive-line height out of possession (m)</option>
+                <option value="passes">Completed passes</option>
+              </select>
+              <div class="legend" id="flow-legend"></div>
+            </div>
+            <button type="button" class="table-toggle" data-table-for="flow-chart" aria-pressed="false">Table view</button>
+          </div>
+          <div class="chart" id="flow-chart"></div>
+          <p class="card-note" id="flow-note"></p>
+        </div>
+      </section>
+
+      <!-- ============================================================ shape -->
+      <section class="view" id="view-shape" data-view="shape" aria-labelledby="shape-title" hidden>
+        <div class="view-head">
+          <h2 id="shape-title">Team shape</h2>
+          <p>Average position of each player in the team's most-used lineup, with both teams shown attacking left to
+            right. The shaded area is the convex hull of the ten outfield players' average positions. The table
+            averages each frame's shape over the whole match.</p>
+        </div>
+        <div class="filter-row">
+          <div class="segmented" id="shape-phase" role="group" aria-label="Phase">
+            <button type="button" data-phase="in" aria-pressed="true">In possession</button>
+            <button type="button" data-phase="out" aria-pressed="false">Out of possession</button>
+          </div>
+        </div>
+        <div class="grid-2" id="shape-pitches"></div>
+        <div class="card" style="margin-top:16px">
+          <div class="table-scroll" id="shape-table"></div>
+        </div>
+      </section>
+
+      <!-- ============================================================ passing -->
+      <section class="view" id="view-network" data-view="network" aria-labelledby="network-title" hidden>
+        <div class="view-head">
+          <h2 id="network-title">Passing network</h2>
+          <p>Each team's most-used lineup: the longest stretch with no substitution. A node sits at the player's
+            average position while the team had the ball, and its size is passes made plus received. A link means
+            at least 3 passes between the pair. Overlapping nodes are nudged apart.</p>
+        </div>
+        <div class="grid-2" id="networks"></div>
+      </section>
+
+      <!-- ============================================================ shots -->
+      <section class="view" id="view-shots" data-view="shots" aria-labelledby="shots-title" hidden>
+        <div class="view-head">
+          <h2 id="shots-title">Shot map</h2>
+          <p><span data-team-name="home">Home</span> attacks the right-hand goal, <span data-team-name="away">Away</span> the left.
+            A filled marker is a goal and a ring is a shot that did not score.</p>
+        </div>
+        <div class="card">
+          <div class="legend"><span><span class="key home"></span><span data-team-name="home">Home</span></span><span><span class="key away"></span><span data-team-name="away">Away</span></span>
+            <span><svg width="12" height="12" style="margin-right:6px" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="var(--text-2)"/></svg>Goal</span>
+            <span><svg width="12" height="12" style="margin-right:6px" aria-hidden="true"><circle cx="6" cy="6" r="4" fill="none" stroke="var(--text-2)" stroke-width="2"/></svg>No goal</span></div>
+          <div id="shotmap"></div>
+        </div>
+      </section>
+
+      <!-- ============================================================ players -->
+      <section class="view" id="view-players" data-view="players" aria-labelledby="players-title" hidden>
+        <div class="view-head">
+          <h2 id="players-title">Players</h2>
+          <p>Physical load from tracking, on-ball actions from events. Click a column to sort and a row for the
+            player's heatmap.</p>
+        </div>
+        <div class="filter-row">
+          <div class="segmented" id="player-team" role="group" aria-label="Team">
+            <button type="button" data-team="all" aria-pressed="true">Both teams</button>
+            <button type="button" data-team="home" data-team-name="home" aria-pressed="false">Home</button>
+            <button type="button" data-team="away" data-team-name="away" aria-pressed="false">Away</button>
+          </div>
+        </div>
+        <div class="players-layout">
+          <div class="card"><div class="table-scroll" id="player-table"></div></div>
+          <div class="card player-detail" id="player-detail"></div>
+        </div>
+      </section>
+
+      <!-- ============================================================ method -->
+      <section class="view" id="view-method" data-view="method" aria-labelledby="method-title" hidden>
+        <div class="view-head">
+          <h2 id="method-title">Method and limitations</h2>
+          <p>How each number is produced, and what the dataset does not record. All thresholds live in one config
+            file in the pipeline.</p>
+        </div>
+        <div class="method">
+          <div class="card"><dl>
+            <dt>Data</dt><dd data-method="data">25 Hz tracking of every player and the ball, plus an event log.</dd>
+            <dt>Speed and distance</dt><dd data-method="speed">Frame-to-frame velocity, samples above 12 m/s dropped as glitches, then a centred
+              0.5 s rolling mean. Top speed is the fastest speed held for at least 0.5 s.</dd>
+            <dt>Sprints and HSR</dt><dd>A sprint is at least 1 s above 25.2 km/h. High-speed running (HSR) is distance
+              covered above 19.8 km/h.</dd>
+            <dt>Attack momentum</dt><dd>Per minute, seconds of possession with the ball in the attacking third; a second
+              in the opponent's box counts twice. Bars show the home team's pressure minus the away team's. Ball-tracking
+              gaps up to 3 s keep the last position.</dd>
+          </dl></div>
+          <div class="card"><dl>
+            <dt>Possession</dt><dd data-method="possession">Rebuilt from the event log: a pass, set piece, recovery, shot or ball loss gives the ball
+              to that team until the next such event. After a ball out, no team has possession. This is a heuristic.</dd>
+            <dt>Attacks</dt><dd>An attack is a possession spell in which the ball reaches the attacking third. A
+              dangerous attack reaches the opponent's box or ends in a shot.</dd>
+            <dt>PPDA</dt><dd data-method="ppda">Opponent pass attempts in their own 60% of the pitch, divided by the pressing team's defensive actions there:
+              duels fought while defending, interceptions, thefts and fouls. Lower means a more intense press. When the event log
+              records both sides of a duel, only the defending side counts.</dd>
+            <dt>Passes</dt><dd data-method="passes">Completed passes ÷ (completed passes + ball losses that were pass attempts). Thefts, offsides and
+              similar losses are excluded.</dd>
+          </dl></div>
+          <div class="card"><dl>
+            <dt>Corners, cards, substitutions</dt><dd data-method="corners">Corners and cards come from the event log. Substitutions are read
+              from the tracking: a player who first appears after a half has started came on, one who disappears before the end went off.</dd>
+            <dt>Team shape</dt><dd>Measured at 5 Hz on the ten outfield players. Width and depth are their spread, area is their
+              convex hull, and the defensive line is the mean depth of the four deepest players, in metres from their own goal line.</dd>
+            <dt data-video-only hidden>Video sync</dt><dd data-video-only hidden id="method-video"></dd>
+            <dt>Limitations</dt><dd data-method="limitations">The results describe this match and do not generalise.
+              Tracking noise affects peak speeds. There is no offside or expected-goals model yet. Both are on the roadmap.</dd>
+          </dl></div>
+        </div>
+        <p class="small muted" id="method-citation" hidden></p>
+      </section>
+
+      <footer class="site-footer">
+        <div>Data: <a href="https://huggingface.co/datasets/atomscott/soccertrack-v2">SoccerTrack v2</a> (Scott et al., 2025,
+          <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; the highlight clips are cropped and
+          re-encoded by this project). Analysis and code: this project's repository.</div>
+        <div>Python · pandas · NumPy · OpenCV · vanilla JS · Canvas · SVG · Geist (OFL)</div>
+      </footer>
+    </div>
+  </div>
+</div>
+
+<dialog class="dialog" id="shortcuts" aria-labelledby="shortcuts-title">
+  <div class="dialog-head">
+    <h2 id="shortcuts-title" class="label">Keyboard shortcuts</h2>
+    <button type="button" class="icon-btn" data-close-dialog aria-label="Close">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <dl class="shortcut-list">
+    <dt><kbd>Space</kbd></dt><dd>Play or pause</dd>
+    <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Back or forward 10 seconds</dd>
+    <dt><kbd>,</kbd> <kbd>.</kbd></dt><dd>Step one frame (0.2 s)</dd>
+    <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Previous or next highlight</dd>
+    <dt><kbd>F</kbd></dt><dd>Video full screen</dd>
+    <dt><kbd>Ctrl</kbd> <kbd>K</kbd> or <kbd>/</kbd></dt><dd>Search players, events and views</dd>
+    <dt><kbd>?</kbd></dt><dd>This list</dd>
+  </dl>
+</dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+<div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+</body>
+</html>

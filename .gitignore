@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Raw data: SoccerTrack v2 is downloaded by hand from Hugging Face (gated, several GB with the
+# video). Never commit it. The processed export in web/data/ IS committed: CI cannot fetch the gated
+# raw files, so GitHub Pages publishes the committed folder. Rebuild it locally when the format changes.
+/data/
+*.part
+
+# Local design references (third-party app screenshots), not part of the project
+example for ui/
+
+# Local notes for AI coding assistants (kept on this machine only)
+CLAUDE.md
+AGENTS.md
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,14 @@
+[
+  {
+    "id": "soccertrack-117093",
+    "label": "University of Tsukuba vs University of Tsukuba B",
+    "short_label": "Tsukuba v Tsukuba B",
+    "path": "soccertrack-117093/",
+    "score": {
+      "home": 2,
+      "away": 3
+    },
+    "source": "SoccerTrack v2",
+    "video": true
+  }
+]

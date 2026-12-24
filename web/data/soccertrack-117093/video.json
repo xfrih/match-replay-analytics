@@ -1,0 +1,309 @@
+{
+ "version": 1,
+ "frame": {
+  "width": 4096,
+  "height": 1080,
+  "fps": 25
+ },
+ "halves": [
+  {
+   "period": 1,
+   "file": "117093_panorama_1st_half.mp4",
+   "frames": 67625,
+   "offset": 25,
+   "start": 0,
+   "time_start": 1.0
+  },
+  {
+   "period": 2,
+   "file": "117093_panorama_2nd_half.mp4",
+   "frames": 70475,
+   "offset": 0,
+   "start": 67650,
+   "time_start": 0.0
+  }
+ ],
+ "lut": {
+  "file": "lut.bin",
+  "x0": -56,
+  "y0": -37,
+  "step": 1.0,
+  "nx": 113,
+  "ny": 75
+ },
+ "camera": {
+  "file": "camera.bin",
+  "fps": 5.0,
+  "aspect": 1.7777777777777777
+ },
+ "clips": [
+  {
+   "id": "goal-35338",
+   "kind": "goal",
+   "team": "home",
+   "period": 1,
+   "minute": 23.56,
+   "jersey": 9,
+   "focus": 35338,
+   "start": 35038,
+   "end": 35488,
+   "file": "clips/goal-35338.mp4",
+   "poster": "clips/goal-35338.jpg",
+   "width": 1280,
+   "height": 720,
+   "frames": 451
+  },
+  {
+   "id": "chance-52030",
+   "kind": "chance",
+   "team": "home",
+   "period": 1,
+   "minute": 34.69,
+   "jersey": 16,
+   "focus": 52030,
+   "start": 51730,
+   "end": 52180,
+   "file": "clips/chance-52030.mp4",
+   "poster": "clips/chance-52030.jpg",
+   "width": 1280,
+   "height": 720,
+   "frames": 451
+  },
+  {
+   "id": "goal-59403",
+   "kind": "goal",
+   "team": "home",
+   "period": 1,
+   "minute": 39.6,
+   "jersey": 36,
+   "focus": 59403,
+   "start": 59103,
+   "end": 59553,
+   "file": "clips/goal-59403.mp4",
+   "poster": "clips/goal-59403.jpg",
+   "width": 1280,
+   "height": 720,
+   "frames": 451
+  },
+  {
+   "id": "chance-91377",
+   "kind": "chance",
+   "team": "away",
+   "period": 2,
+   "minute": 60.82,
+   "jersey": 31,
+   "focus": 91377,
+   "start": 91077,
+   "end": 91527,
+   "file": "clips/chance-91377.mp4",
+   "poster": "clips/chance-91377.jpg",
+   "width": 1280,
+   "height": 720,
+   "frames": 451
+  },
+  {
+   "id": "goal-105459",
+   "kind": "goal",
+   "team": "away",
+   "period": 2,
+   "minute": 70.21,
+   "jersey": 12,
+   "focus": 105459,
+   "start": 105159,
+   "end": 105609,
+   "file": "clips/goal-105459.mp4",
+   "poster": "clips/goal-105459.jpg",
+   "width": 1280,
+   "height": 720,
+   "frames": 451
+  },
+  {
+   "id": "goal-116362",
+   "kind": "goal",
+   "team": "away",
+   "period": 2,
+   "minute": 77.47,
+   "jersey": 24,
+   "focus": 116362,
+   "start": 116062,
+   "end": 116512,
+   "file": "clips/goal-116362.mp4",
+   "poster": "clips/goal-116362.jpg",
+   "width": 1280,
+   "height": 720,
+   "frames": 451
+  },
+  {
+   "id": "chance-130833",
+   "kind": "chance",
+   "team": "home",
+   "period": 2,
+   "minute": 87.12,
+   "jersey": 4,
+   "focus": 130833,
+   "start": 130533,
+   "end": 130983,
+   "file": "clips/chance-130833.mp4",
+   "poster": "clips/chance-130833.jpg",
+   "width": 1280,
+   "height": 720,
+   "frames": 451
+  },
+  {
+   "id": "goal-137808",
+   "kind": "goal",
+   "team": "away",
+   "period": 2,
+   "minute": 91.77,
+   "jersey": 36,
+   "focus": 137808,
+   "start": 137508,
+   "end": 137958,
+   "file": "clips/goal-137808.mp4",
+   "poster": "clips/goal-137808.jpg",
+   "width": 1280,
+   "height": 720,
+   "frames": 451
+  }
+ ],
+ "calibration": {
+  "method": "Fisheye intrinsics and a homography fitted on 65 pitch-line keypoints, plus a cubic correction fitted to player feet detected in the video (train / test split by frame). Sync offset per half: the frame shift with the most tracked players within 10 px of a detected player.",
+  "keypoint_error_px": {
+   "median": 0.85,
+   "max": 3.35
+  },
+  "offsets": {
+   "1": 25,
+   "2": 0
+  },
+  "offset_scan": {
+   "1": {
+    "-60": 0.055,
+    "-56": 0.052,
+    "-52": 0.058,
+    "-48": 0.062,
+    "-44": 0.069,
+    "-40": 0.071,
+    "-36": 0.074,
+    "-32": 0.074,
+    "-28": 0.081,
+    "-24": 0.085,
+    "-20": 0.09,
+    "-16": 0.094,
+    "-12": 0.097,
+    "-8": 0.11,
+    "-4": 0.123,
+    "0": 0.136,
+    "4": 0.149,
+    "8": 0.178,
+    "12": 0.212,
+    "16": 0.273,
+    "20": 0.375,
+    "21": 0.418,
+    "22": 0.462,
+    "23": 0.522,
+    "24": 0.554,
+    "25": 0.57,
+    "26": 0.563,
+    "27": 0.542,
+    "28": 0.509,
+    "32": 0.342,
+    "36": 0.25,
+    "40": 0.19,
+    "44": 0.164,
+    "48": 0.13,
+    "52": 0.117,
+    "56": 0.107,
+    "60": 0.095
+   },
+   "2": {
+    "-60": 0.079,
+    "-56": 0.084,
+    "-52": 0.095,
+    "-48": 0.097,
+    "-44": 0.096,
+    "-40": 0.106,
+    "-36": 0.113,
+    "-32": 0.127,
+    "-28": 0.133,
+    "-24": 0.147,
+    "-20": 0.166,
+    "-16": 0.198,
+    "-12": 0.25,
+    "-8": 0.319,
+    "-4": 0.424,
+    "-3": 0.473,
+    "-2": 0.517,
+    "-1": 0.558,
+    "0": 0.586,
+    "1": 0.586,
+    "2": 0.58,
+    "3": 0.556,
+    "4": 0.514,
+    "8": 0.349,
+    "12": 0.261,
+    "16": 0.22,
+    "20": 0.184,
+    "24": 0.162,
+    "28": 0.141,
+    "32": 0.127,
+    "36": 0.114,
+    "40": 0.107,
+    "44": 0.095,
+    "48": 0.087,
+    "52": 0.078,
+    "56": 0.074,
+    "60": 0.075
+   }
+  },
+  "held_out_without_correction": {
+   "1": {
+    "pairs": 1320,
+    "within_10px": 0.246,
+    "within_15px": 0.47,
+    "median_px_matched": 12.54
+   },
+   "2": {
+    "pairs": 1320,
+    "within_10px": 0.26,
+    "within_15px": 0.471,
+    "median_px_matched": 12.28
+   }
+  },
+  "held_out": {
+   "1": {
+    "pairs": 1320,
+    "within_10px": 0.573,
+    "within_15px": 0.686,
+    "median_px_matched": 5.57
+   },
+   "2": {
+    "pairs": 1320,
+    "within_10px": 0.59,
+    "within_15px": 0.699,
+    "median_px_matched": 6.24
+   }
+  },
+  "cross_half": {
+   "fit_1_test_2": {
+    "pairs": 2640,
+    "within_10px": 0.586,
+    "within_15px": 0.699,
+    "median_px_matched": 6.15
+   },
+   "fit_2_test_1": {
+    "pairs": 2640,
+    "within_10px": 0.564,
+    "within_15px": 0.67,
+    "median_px_matched": 5.81
+   }
+  }
+ },
+ "source": {
+  "name": "SoccerTrack v2",
+  "url": "https://huggingface.co/datasets/atomscott/soccertrack-v2",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "note": "Highlight clips: frames of the SoccerTrack v2 panorama, cropped by this project's virtual camera, scaled to 1280 x 720 and re-encoded (H.264, no audio)."
+ }
+}

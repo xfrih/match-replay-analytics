@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "match-analytics"
+version = "0.1.0"
+description = "Football tracking-data analytics, video sync and a static web replay dashboard (SoccerTrack v2)."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = [
+  "numpy>=1.26",
+  "pandas>=2.1",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8", "ruff>=0.5"]
+notebook = ["matplotlib>=3.8", "jupyter", "nbconvert", "nbformat", "ipykernel"]
+# `python -m match_analytics video`: camera calibration, video sync and the highlight clips
+video = ["opencv-python-headless>=4.8", "scipy>=1.11", "imageio-ffmpeg>=0.5"]
+dev = ["match-analytics[test,notebook]", "playwright"]
+
+[project.scripts]
+match-analytics = "match_analytics.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "NPY"]
+ignore = ["B905"]  # zip(strict=) adds noise; lengths are aligned by construction
