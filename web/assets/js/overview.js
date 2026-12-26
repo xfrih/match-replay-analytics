@@ -7,7 +7,7 @@ import { icon, ICON_LABEL } from "./icons.js";
 import { playerLabel } from "./views.js";
 
 const LEAD_IN_S = 6; // a timeline click starts the replay this long before the event
-const ICON_PX = 18;
+const ICON_PX = 20;
 const MARK_KINDS = ["goal", "own_goal", "red_card", "yellow_card", "substitution"];
 
 const seekTo = (sample) => window.dispatchEvent(new CustomEvent("replay:seek", { detail: Math.max(0, Math.round(sample)) }));
@@ -66,7 +66,7 @@ export function renderMomentum(game) {
   const draw = () => {
     if (toggle.getAttribute("aria-pressed") === "true") {
       host.dataset.tableView = "1";
-      host.replaceChildren(el("div", { class: "table-scroll", style: { maxHeight: "360px" } },
+      host.replaceChildren(el("div", { class: "table-scroll" },
         dataTable(["Minute", `${TEAM_NAME.home} (s)`, `${TEAM_NAME.away} (s)`, "Net"],
           rows.map((r) => [minuteLabel(r.period, indexIn(r)), fmt.dec1(r.home), fmt.dec1(r.away), fmt.dec1(r.net)]))));
       return;
@@ -91,7 +91,7 @@ export function renderMomentum(game) {
     }
     const rowsUp = Math.max(1, levels.home.length), rowsDown = Math.max(1, levels.away.length);
     const iconBand = (r) => r * (ICON_PX + 3) + 4;
-    const plotH = compact ? 120 : 170;
+    const plotH = compact ? 140 : 210;
     const top = iconBand(rowsUp), mid = top + plotH / 2, bottom = top + plotH;
     const height = bottom + iconBand(rowsDown) + 20;
     const maxAbs = Math.max(10, ...rows.map((r) => Math.abs(r.net)));
@@ -134,7 +134,7 @@ export function renderMomentum(game) {
       const ic = icon(mk.kind);
       ic.setAttribute("width", ICON_PX); ic.setAttribute("height", ICON_PX);
       g.append(ic);
-      if (mk.count > 1) g.append(svg("text", { x: ICON_PX + 1, y: ICON_PX - 2, class: "count", style: "font-size:10px;font-weight:650", text: `×${mk.count}` }));
+      if (mk.count > 1) g.append(svg("text", { x: ICON_PX + 1, y: ICON_PX - 3, class: "count", text: `×${mk.count}` }));
       const tip = (x, y) => showTooltip(x, y, `${mk.clock} · ${ICON_LABEL[mk.kind]}`, mk.items.map((e) => ({
         color: `var(--${e.team})`,
         value: who(game, e.team, e.player),
@@ -199,32 +199,7 @@ function updateMomentum(k) {
 }
 
 // ------------------------------------------------------------------ stats card
-function ring(h, a) {
-  const r = 26, C = 2 * Math.PI * r, gap = 3;
-  const root = svg("svg", { viewBox: "0 0 64 64", "aria-hidden": "true" });
-  const base = { cx: 32, cy: 32, r, fill: "none", "stroke-width": 7 };
-  if (h == null || a == null || h + a <= 0) {
-    root.append(svg("circle", { ...base, stroke: "var(--surface-3)" }));
-    return root;
-  }
-  const sh = h / (h + a), sa = 1 - sh;
-  // away clockwise from the top, home anticlockwise from the top: they meet at the bottom
-  if (sa > 0) root.append(svg("circle", { ...base, stroke: "var(--away)", "stroke-dasharray": `${Math.max(0, sa * C - gap)} ${C}`, "stroke-dashoffset": -gap / 2, transform: "rotate(-90 32 32)" }));
-  if (sh > 0) root.append(svg("circle", { ...base, stroke: "var(--home)", "stroke-dasharray": `${Math.max(0, sh * C - gap)} ${C}`, "stroke-dashoffset": -gap / 2, transform: "translate(64 0) scale(-1 1) rotate(-90 32 32)" }));
-  return root;
-}
-
-function ringStat(label, h, a, f = fmt.int) {
-  return el("div", { class: "ring-stat" },
-    el("div", { class: "label", text: label }),
-    el("div", { class: "ring-row" }, el("span", { text: f(h) }), ring(h, a), el("span", { text: f(a) })));
-}
-
-function setPiece(kind, value, missing) {
-  return el("div", { class: `sp${missing ? " na" : ""}`, title: missing ? `${ICON_LABEL[kind]}s: not labelled in this source` : `${ICON_LABEL[kind]}s` },
-    icon(kind, { bg: false }), el("span", { text: missing ? "n/a" : fmt.int(value) }));
-}
-
+/** One comparison row: both values, the label, and a bar per team scaled to their sum. */
 function statLine(name, h, a, f, { lower = false, note = null } = {}) {
   const ok = h != null && a != null && !Number.isNaN(h) && !Number.isNaN(a);
   const lead = !ok || h === a ? null : (h > a) !== lower ? "home" : "away";
@@ -244,39 +219,39 @@ function statLine(name, h, a, f, { lower = false, note = null } = {}) {
 export function renderStats(game) {
   const t = game.stats.team, H = t.home, A = t.away;
   const noTarget = isMissing(game, "shots_on_target");
-  const noCards = isMissing(game, "yellow_cards");
-  const shotBall = (team) => el("div", { class: `shot-ball ${team}`, title: `${TEAM_NAME[team]}: ${t[team].shots} shots${noTarget ? "" : `, ${t[team].shots_on_target} on target`}` },
-    el("span", { class: "on", text: fmt.int(t[team].shots) }),
-    el("span", { class: "net", text: noTarget ? "–" : fmt.int(t[team].shots_on_target) }));
-  const pieces = (team) => el("div", { class: `set-pieces ${team}` },
-    setPiece("corner", t[team].corners, false),
-    setPiece("yellow_card", t[team].yellow_cards, noCards),
-    setPiece("red_card", t[team].red_cards, isMissing(game, "red_cards")));
+  const has = (metric) => !isMissing(game, metric);
+  const group = (title, ...lines) => el("div", { class: "stat-group" }, el("h4", { text: title }), ...lines.filter(Boolean));
 
   $("#stats-card").replaceChildren(
-    el("div", { class: "stat-rings" },
-      ringStat("Attacks", H.attacks, A.attacks),
-      ringStat("Dangerous attacks", H.dangerous_attacks, A.dangerous_attacks),
-      ringStat("Possession", H.possession, A.possession, fmt.pct)),
-    el("div", { class: "shots-block" },
-      el("div", { class: "shots-title", text: noTarget ? "Shots" : "Shots (on target in the net)" }),
-      pieces("home"),
-      el("div", { class: "shot-pair" }, shotBall("home"), shotBall("away")),
-      pieces("away"),
-      el("div", { class: "shots-caption", text: noTarget
-        ? "Shots on target and cards are not labelled in this source. Corners are inferred from the labels."
-        : "Corners, yellow cards and red cards from the event log." })),
-    el("div", { class: "stat-list" },
+    el("div", { class: "stats-teams" },
+      el("span", { class: "home" }, el("span", { class: "key home" }), TEAM_NAME.home),
+      el("span", { class: "away" }, el("span", { class: "key away" }), TEAM_NAME.away)),
+    group("Ball and attacks",
+      statLine("Possession", H.possession, A.possession, fmt.pct),
+      statLine("Attacks", H.attacks, A.attacks, fmt.int),
+      statLine("Dangerous attacks", H.dangerous_attacks, A.dangerous_attacks, fmt.int)),
+    group("Shooting and set pieces",
+      statLine("Shots", H.shots, A.shots, fmt.int),
+      noTarget ? null : statLine("Shots on target", H.shots_on_target, A.shots_on_target, fmt.int),
+      statLine("Corners", H.corners, A.corners, fmt.int),
+      has("yellow_cards") ? statLine("Yellow cards", H.yellow_cards, A.yellow_cards, fmt.int, { lower: true }) : null,
+      has("red_cards") ? statLine("Red cards", H.red_cards, A.red_cards, fmt.int, { lower: true }) : null),
+    group("Passing",
       statLine("Passes completed", H.passes, A.passes, fmt.int),
       statLine("Pass accuracy", H.pass_accuracy, A.pass_accuracy, fmt.pct),
       statLine("Progressive passes", H.progressive_passes, A.progressive_passes, fmt.int),
-      statLine("Final-third entries", H.final_third_entries, A.final_third_entries, fmt.int),
+      statLine("Final-third entries", H.final_third_entries, A.final_third_entries, fmt.int)),
+    group("Without the ball",
       statLine("Recoveries", H.recoveries, A.recoveries, fmt.int),
-      statLine("PPDA", H.ppda, A.ppda, fmt.dec1, { lower: true, note: "passes allowed per defensive action: lower = more intense press" }),
+      statLine("PPDA", H.ppda, A.ppda, fmt.dec1, { lower: true, note: "passes allowed per defensive action: lower = more intense press" })),
+    group("Running",
       statLine("Distance (km)", H.distance_km, A.distance_km, fmt.dec1),
       statLine("High-speed running (km)", H.hsr_km, A.hsr_km, fmt.dec1),
       statLine("Sprints", H.sprints, A.sprints, fmt.int),
       statLine("Substitutions", H.substitutions, A.substitutions, fmt.int, { note: "read from the tracking; re-entries count" })),
+    el("p", { class: "stats-note", text: noTarget
+      ? "Shots on target and cards are not labelled in this source. Corners are inferred from the labels."
+      : "Corners, yellow cards and red cards from the event log." }),
   );
 }
 
@@ -290,13 +265,34 @@ export function renderTimeline(game) {
   const items = [];
   timelineRows = [];
   const events = game.stats.key_events.slice().sort((a, b) => b.frame - a.frame || (b.kind === "full_time") - (a.kind === "full_time"));
+  // a team's substitutions in the same minute share one row (16 of them come at half-time)
+  const entries = [], subGroups = new Map();
   for (const e of events) {
-    let node;
+    if (e.kind !== "substitution") { entries.push(e); continue; }
+    const key = `${e.team}|${e.clock}`;
+    if (!subGroups.has(key)) { const g = { kind: "sub_group", team: e.team, clock: e.clock, subs: [] }; subGroups.set(key, g); entries.push(g); }
+    subGroups.get(key).subs.push(e);
+  }
+  for (const entry of entries) {
+    const e = entry.kind === "sub_group" && entry.subs.length === 1 ? entry.subs[0] : entry;
+    let node, sample, lead = LEAD_IN_S * game.fps;
     if (e.kind === "kick_off" || e.kind === "full_time" || e.kind === "half_time") {
       const text = e.kind === "kick_off" ? (e.period === 1 ? "Kick-off" : "Second half") : `${e.kind === "half_time" ? "HT" : "FT"} ${scoreText(e.score)}`;
       if (e.kind === "kick_off" && e.period !== 1) continue; // the HT marker already splits the halves
       node = el("li", { class: "tl-marker", tabindex: "0", "aria-label": `${text}, ${e.clock}` },
         e.kind === "half_time" ? null : icon("whistle", { bg: false }), el("span", { text }));
+      sample = e.sample;
+      if (e.kind === "kick_off") lead = 0;
+    } else if (e.kind === "sub_group") {
+      const side = e.team;
+      const pairs = e.subs.map((s) => `${who(game, side, s.player)} for ${who(game, side, s.player_off)}`);
+      sample = Math.min(...e.subs.map((s) => s.sample));
+      const item = el("div", { class: `tl-item ${side}` },
+        icon("substitution"),
+        el("div", { class: "who" }, el("b", { text: `${e.subs.length} substitutions` }), el("span", { text: pairs.join(" · ") })));
+      node = el("li", { class: "tl-row tl-group", tabindex: "0", "aria-label": `${e.clock} ${e.subs.length} substitutions, ${TEAM_NAME[side]}: ${pairs.join(", ")}` },
+        item, el("span", { class: "min", text: e.clock }));
+      node.title = `${pairs.join("\n")}\nWatch this moment`;
     } else {
       const side = e.team || "home";
       const sub = e.kind === "substitution";
@@ -306,14 +302,15 @@ export function renderTimeline(game) {
         icon(e.kind === "own_goal" ? "own_goal" : e.kind),
         el("div", { class: "who" }, el("b", { text: sub ? `${main} on` : main }), el("span", { text: detail })),
         e.kind === "goal" || e.kind === "own_goal" ? el("span", { class: "badge", text: scoreText(e.score) }) : null);
-      node = el("li", { class: "tl-row", tabindex: "0", "aria-label": `${e.clock} ${KIND_TEXT[e.kind] || e.kind}, ${TEAM_NAME[side]}, ${main}${sub ? `, ${detail}` : ""}` },
+      node = el("li", { class: `tl-row kind-${e.kind}`, tabindex: "0", "aria-label": `${e.clock} ${KIND_TEXT[e.kind] || e.kind}, ${TEAM_NAME[side]}, ${main}${sub ? `, ${detail}` : ""}` },
         item, el("span", { class: "min", text: e.clock }));
+      sample = e.sample;
     }
-    const go = () => seekTo(e.sample - (e.kind === "kick_off" ? 0 : LEAD_IN_S * game.fps));
+    const go = () => seekTo(sample - lead);
     node.addEventListener("click", go);
     node.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); go(); } });
-    node.title = "Watch this moment";
-    timelineRows.push([node, e.sample]);
+    if (!node.title) node.title = "Watch this moment";
+    timelineRows.push([node, sample]);
     items.push(node);
   }
   list.replaceChildren(...items);
@@ -321,7 +318,7 @@ export function renderTimeline(game) {
   const kinds = ["goal", "substitution", "yellow_card", "red_card"];
   const legend = kinds.map((k) => el("span", {}, icon(k), ICON_LABEL[k]));
   legend.push(el("span", {}, icon("whistle"), "Kick-off / full time"));
-  if (isMissing(game, "yellow_cards")) legend.push(el("span", { class: "small", style: { gridColumn: "1 / -1" }, text: "Cards are not labelled in this source." }));
+  if (isMissing(game, "yellow_cards")) legend.push(el("span", { class: "small", text: "Cards are not labelled in this source." }));
   $("#timeline-legend").replaceChildren(...legend);
 }
 

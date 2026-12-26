@@ -59,9 +59,10 @@ export const fmt = {
   km: (m) => (m == null ? "–" : (m / 1000).toFixed(1)),
 };
 
-/** Read the theme's colours (canvas cannot use CSS variables directly). */
+/** Read the theme's colours (canvas cannot use CSS variables directly). The canvases sit on the
+ * dark stage, whose scope sets the dark steps of the tokens, so read them at the replay pitch. */
 export function themeColors() {
-  const cs = getComputedStyle(document.documentElement);
+  const cs = getComputedStyle(document.getElementById("pitch") || document.documentElement);
   const get = (name) => cs.getPropertyValue(name).trim();
   return {
     home: get("--home"), away: get("--away"), pitch: get("--pitch"), stripe: get("--pitch-stripe"),

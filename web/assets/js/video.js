@@ -50,6 +50,8 @@ export class VideoStage {
     this._buildStrip();
     this._note();
     this.resize();
+    // the video column changes the stage layout: let the replay pitch measure itself again
+    window.dispatchEvent(new Event("resize"));
   }
 
   destroy() {
@@ -154,12 +156,16 @@ export class VideoStage {
     const play = () => svg("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, svg("path", { class: "fill", d: "M8.5 6v12l9.5-6z" }));
     const items = this.clips.map((c, i) => {
       const L = this._clipLabel(c);
+      const index = `${String(i + 1).padStart(2, "0")}/${String(this.clips.length).padStart(2, "0")}`;
       const b = el("button", { type: "button", class: "clip-item", "aria-pressed": "false", "data-clip": c.id, "data-kind": c.kind,
-        "aria-label": `Watch ${L.title}, ${L.who}, ${L.clock.label} ${L.clock.half}` },
-        el("span", { class: "ci-play" }, play()),
-        el("span", { class: "ci-text" }, el("b", { text: `${L.title} · ${L.who}` }),
-          el("span", { text: `${L.clock.label} · ${L.clock.half} · ${String(i + 1).padStart(2, "0")}/${String(this.clips.length).padStart(2, "0")}` })),
-        el("span", { class: "ci-side" }, L.score ? el("span", { class: "goal-tag", text: L.score }) : null, `0:${String(L.seconds).padStart(2, "0")}`));
+        "aria-label": `Watch ${L.title}, ${L.who}, ${L.clock.label} ${L.clock.half}`, title: `${L.clock.label} · ${L.clock.half} · highlight ${index}` },
+        // the clip's own poster frame (a published, cropped still); decorative, the text names it
+        el("span", { class: "ci-thumb" },
+          c.poster ? el("img", { src: `data/${this.game.path}${c.poster}`, alt: "", loading: "lazy", decoding: "async" }) : null,
+          el("span", { class: `ci-tag ${c.kind}`, text: L.score ? `Goal ${L.score}` : c.kind === "goal" ? "Goal" : "Chance" }),
+          el("span", { class: "ci-play" }, play()),
+          el("span", { class: "ci-dur", text: `0:${String(L.seconds).padStart(2, "0")}` })),
+        el("span", { class: "ci-text" }, el("b", { text: L.title }), el("span", { text: L.who })));
       b.addEventListener("click", () => { this.selectClip(c, true); if (!this.replay.playing) this.replay.toggle(); });
       return b;
     });
@@ -167,9 +173,8 @@ export class VideoStage {
       svg("rect", { x: 3.5, y: 4.5, width: 17, height: 15, rx: 2 }), svg("path", { d: "M7.5 4.5v15M16.5 4.5v15M3.5 9.5h4M3.5 14.5h4M16.5 9.5h4M16.5 14.5h4" }));
     const full = el("button", { type: "button", class: "clip-item full", "data-full": "1", "aria-pressed": "false",
       "aria-label": "Full match: play the panorama from your own copy" },
-    el("span", { class: "ci-play" }, film),
-    el("span", { class: "ci-text" }, el("b", { text: "Full match" }), el("span", { text: "Your own copy of the video" })),
-    el("span", { class: "ci-side", text: "90'" }));
+    el("span", { class: "ci-thumb film" }, film, el("span", { class: "ci-dur", text: "90'" })),
+    el("span", { class: "ci-text" }, el("b", { text: "Full match" }), el("span", { text: "Your own copy of the video" })));
     full.addEventListener("click", () => {
       if (Object.keys(this.files).length) this.selectFull();
       else $("#video-file").click();

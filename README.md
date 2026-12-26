@@ -51,18 +51,18 @@ The notebook works through each finding with its checks and caveats.
 
 | | |
 |---|---|
-| **Match video** | Highlight clips of every goal and the best chances, cut by a ball-following virtual camera from the 4K panorama. The video is the clock, and the 2D replay below follows the frame on screen. An overlay draws team rings at the players' feet, their speed in km/h and a yellow ring on the player with the ball. *Full match* opens the 90-minute panorama from your own disk (never uploaded) and pans the same virtual camera over it |
+| **Match video** | Highlight clips of every goal and the best chances, cut by a ball-following virtual camera from the 4K panorama. The video is the clock, and the 2D replay beside it (below it on a phone) follows the frame on screen. An overlay draws team rings at the players' feet, their speed in km/h and a yellow ring on the player with the ball. *Full match* opens the 90-minute panorama from your own disk (never uploaded) and pans the same virtual camera over it |
 | **Replay** | 2D canvas replay of the whole match at any speed (1–16×), scrubber with goal and shot markers, comet trails, team-shape hulls, defensive lines, live speed labels, pass and shot arrows from the event log, click-to-follow a player, running score, possession and distance |
-| **Match overview** | Attack momentum per minute (home up, away down) with goal and substitution icons; rings for attacks, dangerous attacks and possession; shots and corners; two-sided bars for passing, pressing and running; a vertical key-event timeline with the running score, half-time and full time. Click any bar or event to watch it |
+| **Match overview** | Attack momentum per minute (home up, away down) with goal and substitution icons; rings for attacks, dangerous attacks and possession; shots and corners; two-sided bars for passing, pressing and running; a vertical key-event timeline with the running score, half-time and full time. Click any bar or event to watch it. Substitutions made at the same minute are grouped into one row |
 | **Key findings** | Plain-language insights *generated from the data* by the pipeline, so they stay true when a metric changes |
-| **Match flow** | Possession, distance, high-speed running, compactness, defensive-line height and passes in 5-minute windows, with crosshair tooltips and a table view |
+| **Match flow** | Possession, distance, high-speed running, compactness, defensive-line height and passes in 5-minute windows (one button per metric), with crosshair tooltips and a table view |
 | **Team shape** | Average positions in and out of possession, convex hulls, and a metrics table |
 | **Passing network** | Each team's most-used lineup, with nodes at average in-possession positions |
-| **Shot map and players** | Shots with outcome and distance. Sortable player table, per-player heatmap and distance by speed zone |
-| **App shell** | One view per tab (Replay, Overview, Findings, Match flow, Team shape, Passing, Shots, Players, Method) with shareable URLs. A search box (`Ctrl K` or `/`) jumps to any player, goal, substitution, highlight or view. *Share moment* copies a link that opens the replay at the current second. Keyboard shortcuts (`?`) and a phone layout |
+| **Shot map and players** | Shots with outcome and distance, plus a per-team summary and a shot list in match order; click a shot to watch it. Sortable player table, per-player heatmap and distance by speed zone |
+| **App shell** | One view per tab (Replay, Overview, Findings, Match flow, Team shape, Passing, Shots, Players, Method) with shareable URLs. A search box (`Ctrl K` or `/`) jumps to any player, goal, substitution, highlight or view. *Share moment* copies a link that opens the replay at the current second. Keyboard shortcuts (`?`) and a phone layout. A "matchday report" look: the replay sits on a dark stage, the analysis on warm paper with serif headlines |
 | **Honest gaps** | What the dataset does not record (cards, shots on target, duels) is shown as not labelled, never as zero, and inferred values (pass outcomes, corners) are labelled as inferred in the Method section |
 
-![Match overview: attack momentum, team stats and the key-event timeline](docs/images/match-overview.png)
+![Match overview: the result, the scorers and attack momentum minute by minute](docs/images/match-overview.png)
 
 <table>
   <tr><th>Video overlay, computed from the tracking in the browser</th><th>On a phone</th></tr>
@@ -201,7 +201,7 @@ src/match_analytics/
 tests/            unit tests on synthetic matches, plus checks on the committed export
 notebooks/        build_soccertrack_notebook.py (source) -> soccertrack_analysis.ipynb (executed)
 web/              static dashboard: index.html, assets/js/ (main, data, replay, video, overview,
-                  views, charts, pitch, icons, util), assets/fonts/ (Geist, OFL); data/ holds the
+                  views, charts, pitch, icons, util), assets/fonts/ (Geist, Newsreader, OFL); data/ holds the
                   committed match export
 ```
 
@@ -240,4 +240,5 @@ Spotting.* arXiv:2508.01802.
 The replay idea was inspired by
 [pitch-replay](https://github.com/Sujar-Henry/pitch-replay). This project is an independent implementation focused
 on analysis. Code: MIT license (see [LICENSE](LICENSE)). Fonts: [Geist and Geist Mono](https://github.com/vercel/geist-font)
-(SIL Open Font License 1.1, see `web/assets/fonts/OFL.txt`), self-hosted.
+(SIL Open Font License 1.1, see `web/assets/fonts/OFL.txt`) and [Newsreader](https://github.com/productiontype/Newsreader)
+(SIL Open Font License 1.1, see `web/assets/fonts/OFL-Newsreader.txt`), self-hosted.
