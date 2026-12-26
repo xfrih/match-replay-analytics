@@ -84,6 +84,7 @@ export function renderSource(game) {
 export function renderHeader(game) {
   const t = game.stats.team;
   $("#score").textContent = `${t.home.goals} – ${t.away.goals}`;
+  for (const node of $$("[data-score]")) node.textContent = `${t.home.goals}–${t.away.goals}`; // the masthead
   for (const node of document.querySelectorAll("[data-team-full]")) {
     const team = node.dataset.teamFull;
     node.textContent = game.meta.teams?.[team]?.full_name || TEAM_NAME[team];
@@ -105,14 +106,18 @@ export function renderHeader(game) {
 
 // ------------------------------------------------------------------ findings
 const METRIC_TARGET = { overview: "#overview", shape: "#shape", timeline: "#flow", players: "#players", network: "#network" };
+const TARGET_NAME = { overview: "Overview", shape: "Team shape", timeline: "Match flow", players: "Players", network: "Passing" };
 
 export function renderInsights(game) {
   $("#insights").replaceChildren(...game.stats.insights.map((it, i) =>
-    el("article", { class: "card insight" },
-      el("div", { class: "num", text: String(i + 1).padStart(2, "0") }),
-      el("h3", { text: it.title }),
-      el("p", { text: it.text }),
-      el("a", { href: METRIC_TARGET[it.metric] || "#", text: "See the evidence →" }))));
+    el("article", { class: "insight" },
+      el("span", { class: "insight-num", "aria-hidden": "true", text: String(i + 1).padStart(2, "0") }),
+      el("div", { class: "insight-body" },
+        el("h3", { text: it.title }),
+        el("p", { text: it.text }),
+        METRIC_TARGET[it.metric]
+          ? el("a", { class: "insight-link", href: METRIC_TARGET[it.metric], text: `See the evidence in ${TARGET_NAME[it.metric]} →` })
+          : null))));
 }
 
 // ------------------------------------------------------------------ match flow
@@ -144,9 +149,17 @@ export function renderFlow(game) {
     return `${r.start_minute}–${last ? `${r.start_minute + 5}+` : r.start_minute + 5}'`;
   };
   const breakAfter = bins.indexOf(8) >= 0 && bins.length > 9 ? bins.indexOf(8) : null;
+  // one button per metric; the (hidden) select stays the single source of the choice
+  const buttons = [...select.options].map((o) => el("button", {
+    type: "button", "data-metric": o.value, "aria-pressed": String(o.value === select.value), text: o.dataset.short || o.text,
+    onclick: () => { select.value = o.value; draw(); },
+  }));
+  $("#flow-metrics").replaceChildren(...buttons);
 
   const draw = () => {
     const metric = select.value, cfg = FLOW[metric];
+    for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset.metric === metric));
+    $("#flow-metric-title").textContent = select.selectedOptions[0].text;
     const series = TEAMS.map((team) => ({
       name: TEAM_NAME[team], color: teamColor(team),
       values: bins.map((b) => tl.find((r) => r.bin === b && r.team === team)?.[metric] ?? null),
@@ -163,6 +176,7 @@ export function renderFlow(game) {
     }
     delete host.dataset.tableView;
     flowChart = lineChart(host, {
+      height: window.matchMedia("(max-width: 720px)").matches ? 260 : 340,
       xLabels: bins.map(label), series, yFormat: cfg.f, yMin: cfg.yMin, yMax: cfg.yMax, ref: cfg.ref,
       breakAfter, tickEvery: bins.map((_, i) => i).filter((i) => (breakAfter == null || i <= breakAfter ? i : i - breakAfter - 1) % 2 === 0),
       tooltipTitle: (i) => `Minutes ${range(bins[i])}`, ariaLabel: select.selectedOptions[0].text,
@@ -182,20 +196,19 @@ export function renderShape(game) {
       const rows = game.stats.avg_positions.filter((r) => r.team === team && r.phase === phase);
       const shown = relax(rows.map((r) => ({ ...r, r: 2.2 })));
       const span = rows.length ? ` · lineup of ${minuteRange(rows[0].from_minute, rows[0].until_minute)}` : "";
-      const pitch = svgPitch({ caption: `${TEAM_NAME[team]} · ${phase === "in" ? "in" : "out of"} possession${span}` });
+      const phaseText = `${phase === "in" ? "In" : "Out of"} possession`;
+      const pitch = svgPitch();
+      pitch.root.setAttribute("aria-label", `${TEAM_NAME[team]}: average positions, ${phaseText.toLowerCase()}`);
       attackArrow(pitch);
       const outfield = rows.filter((r) => !game.playerById[r.player_id].gk).map((r) => [r.x, -r.y]);
       const hull = convexHull(outfield);
       if (hull.length >= 3) {
-        pitch.layer.append(svg("polygon", {
-          points: hull.map((p) => p.join(",")).join(" "),
-          style: `fill:${teamColor(team)};fill-opacity:0.12;stroke:${teamColor(team)};stroke-width:0.3`,
-        }));
+        pitch.layer.append(svg("polygon", { class: `hull ${team}`, points: hull.map((p) => p.join(",")).join(" ") }));
       }
       for (const r of shown) {
         const p = game.playerById[r.player_id];
         const g = svg("g", { class: "node" },
-          svg("circle", { cx: r.x, cy: -r.y, r: 2.2, style: `fill:${teamColor(team)};stroke:var(--chart-pitch);stroke-width:0.45` }),
+          svg("circle", { class: `dot ${team}`, cx: r.x, cy: -r.y, r: 2.2 }),
           svg("text", { x: r.x, y: -r.y + 0.8, "text-anchor": "middle", text: String(p.jersey) }));
         bindTooltip(g, () => ({
           title: `${playerLabel(p)} · ${TEAM_NAME[team]}`,
@@ -204,7 +217,11 @@ export function renderShape(game) {
         }));
         pitch.layer.append(g);
       }
-      return el("div", { class: "card" }, pitch.root);
+      return el("figure", { class: "pitch-fig" },
+        el("figcaption", { class: "pitch-cap" },
+          el("b", {}, el("span", { class: `key ${team}` }), TEAM_NAME[team]),
+          el("span", { text: `${phaseText}${span}` })),
+        pitch.root);
     }));
   };
   phaseButtons.forEach((b) => { b.onclick = () => draw(b.dataset.phase); });
@@ -216,16 +233,23 @@ export function renderShape(game) {
     ["Defensive line (m from goal)", "def_line_m"], ["Team centroid (m from goal)", "centroid_x"],
     ["Spread around centroid (m)", "stretch"],
   ];
-  $("#shape-table").replaceChildren(dataTable(
-    ["Metric (outfield players, mean)", ...TEAMS.flatMap((t) => [`${TEAM_NAME[t]} · in`, `${TEAM_NAME[t]} · out`])],
-    metrics.map(([lab, key]) => [lab, ...TEAMS.flatMap((t) => ["in", "out"].map((ph) => fmt.dec1(sp[t][ph][key])))])));
+  // two header rows: the team over its in / out pair
+  const head = [
+    el("tr", {}, el("th", { class: "l", rowspan: "2", scope: "col", text: "Outfield players, mean" }),
+      ...TEAMS.map((t) => el("th", { class: "group split", colspan: "2", scope: "colgroup" }, el("span", { class: `key ${t}` }), TEAM_NAME[t]))),
+    el("tr", {}, ...TEAMS.flatMap(() => [el("th", { class: "split", scope: "col", text: "In possession" }), el("th", { scope: "col", text: "Out of possession" })])),
+  ];
+  const body = metrics.map(([lab, key]) => el("tr", {}, el("td", { class: "l", text: lab }),
+    ...TEAMS.flatMap((t) => [el("td", { class: "split", text: fmt.dec1(sp[t].in[key]) }), el("td", { text: fmt.dec1(sp[t].out[key]) })])));
+  $("#shape-table").replaceChildren(el("table", { class: "shape-table" }, el("thead", {}, ...head), el("tbody", {}, ...body)));
 }
 
 // ------------------------------------------------------------------ passing network
 export function renderNetworks(game) {
   $("#networks").replaceChildren(...TEAMS.map((team) => {
     const net = game.stats.pass_networks[team];
-    const pitch = svgPitch({ caption: `${TEAM_NAME[team]} · ${net.passes} passes · lineup of ${minuteRange(net.from_minute, net.until_minute)}` });
+    const pitch = svgPitch();
+    pitch.root.setAttribute("aria-label", `${TEAM_NAME[team]}: passing network`);
     attackArrow(pitch);
     const maxCount = Math.max(1, ...net.edges.map((e) => e.count));
     const maxInv = Math.max(1, ...net.nodes.map((n) => n.involvement));
@@ -247,59 +271,102 @@ export function renderNetworks(game) {
     for (const n of placed) {
       const r = n.r;
       const g = svg("g", {},
-        svg("circle", { cx: n.x, cy: -n.y, r, style: `fill:${teamColor(team)};stroke:var(--chart-pitch);stroke-width:0.45` }),
+        svg("circle", { class: `dot ${team}`, cx: n.x, cy: -n.y, r }),
         svg("text", { x: n.x, y: -n.y + 0.8, "text-anchor": "middle", text: String(n.jersey) }));
       bindTooltip(g, () => ({ title: `#${n.jersey} · ${TEAM_NAME[team]}`, rows: [{ value: String(n.involvement), label: "passes made + received" }] }));
       pitch.layer.append(g);
     }
-    const top = [...net.edges].sort((a, b) => b.count - a.count).slice(0, 3)
-      .map((e) => `#${pos[e.a].jersey}–#${pos[e.b].jersey} (${e.count})`).join(", ");
-    return el("div", { class: "card" }, pitch.root,
-      el("p", { class: "small muted", style: { margin: "8px 0 0" }, text: `Strongest links: ${top || "none"}` }));
+    const top = [...net.edges].sort((a, b) => b.count - a.count).slice(0, 3);
+    return el("figure", { class: "pitch-fig" },
+      el("figcaption", { class: "pitch-cap" },
+        el("b", {}, el("span", { class: `key ${team}` }), TEAM_NAME[team]),
+        el("span", { text: `${net.passes} passes · lineup of ${minuteRange(net.from_minute, net.until_minute)}` })),
+      pitch.root,
+      el("div", { class: "link-chips" }, el("span", { text: "Strongest links" }),
+        ...(top.length
+          ? top.map((e) => el("span", { class: "link-chip", title: `${e.count} passes`, text: `#${pos[e.a].jersey}–#${pos[e.b].jersey} · ${e.count}` }))
+          : [el("span", { text: "none" })])));
   }));
 }
 
 // ------------------------------------------------------------------ shots
 export function renderShots(game) {
   const pitch = svgPitch();
+  pitch.root.setAttribute("aria-label", "Shot map of both teams");
   pitch.root.append(svg("text", { class: "caption", x: -L / 2, y: W / 2 + 1.9, text: `← ${TEAM_NAME.away} attacks` }),
     svg("text", { class: "caption", x: L / 2, y: W / 2 + 1.9, "text-anchor": "end", text: `${TEAM_NAME.home} attacks →` }));
   const bodyPart = !isMissing(game, "shot_body_part");
+  const sampleOf = (s) => Math.floor(s.start_frame / game.meta.step);
+  const watch = (s) => window.dispatchEvent(new CustomEvent("replay:seek", { detail: Math.max(0, sampleOf(s) - 5 * game.fps) }));
+  const outcome = (s) => (s.goal ? "Goal" : s.subtype.toLowerCase().replace(/-/g, ", ") || "Shot");
+  const shooter = (s) => {
+    const p = game.player(s.team, s.jersey);
+    return p ? playerLabel(p) : `#${s.jersey}`;
+  };
   const shots = [...game.stats.shots].sort((a, b) => a.goal - b.goal); // goals on top
   for (const s of shots) {
     const flip = s.team === "home" ? 1 : -1;
     const x = s.start_xa * flip, y = -s.start_ya * flip;
-    const c = teamColor(s.team);
-    const mark = s.goal
-      ? svg("circle", { cx: x, cy: y, r: 1.4, style: `fill:${c};stroke:var(--chart-pitch);stroke-width:0.4` })
-      : svg("circle", { cx: x, cy: y, r: 1.1, style: `fill:var(--chart-pitch);fill-opacity:0.6;stroke:${c};stroke-width:0.45` });
-    const hit = svg("circle", { cx: x, cy: y, r: 2.4, style: "fill:transparent" });
-    const g = svg("g", { style: "cursor:pointer" }, mark, hit);
+    const mark = svg("circle", { class: `shot ${s.goal ? "goal" : "miss"} ${s.team}`, cx: x, cy: y, r: s.goal ? 1.4 : 1.1 });
+    const hit = svg("circle", { cx: x, cy: y, r: 2.4, fill: "transparent" });
+    const g = svg("g", { class: "shot-hit" }, mark, hit);
     bindTooltip(g, () => ({
-      title: `${TEAM_NAME[s.team]} · #${s.jersey} · ${Math.floor(s.minute)}'`,
-      rows: [{ color: c, value: s.goal ? "Goal" : s.subtype.toLowerCase().replace(/-/g, ", ") || "Shot", label: "" },
+      title: `${TEAM_NAME[s.team]} · ${shooter(s)} · ${game.clock(sampleOf(s)).label}`,
+      rows: [{ color: teamColor(s.team), value: outcome(s), label: "" },
         { value: `${fmt.dec1(s.distance_m)} m`, label: "from goal centre" },
         ...(bodyPart ? [{ value: s.header ? "Header" : "Foot", label: "" }] : [])],
     }));
-    g.addEventListener("click", () => window.dispatchEvent(new CustomEvent("replay:seek", { detail: Math.max(0, Math.floor(s.start_frame / game.meta.step) - 5 * game.fps) })));
+    g.addEventListener("click", () => watch(s));
     pitch.layer.append(g);
   }
-  $("#shotmap").replaceChildren(pitch.root,
-    el("p", { class: "small muted", style: { margin: "8px 0 0" }, text: "Click a shot to watch it in the replay (from 5 s before)." }));
+
+  // per team: shots, goals and how far out they shot from
+  const t = game.stats.team;
+  const summary = el("div", { class: "shots-summary" }, ...TEAMS.map((team) => {
+    const own = game.stats.shots.filter((s) => s.team === team);
+    const avg = own.length ? own.reduce((sum, s) => sum + s.distance_m, 0) / own.length : null;
+    return el("div", { class: "ss-team" },
+      el("span", { class: "ss-name" }, el("span", { class: `key ${team}` }), TEAM_NAME[team]),
+      el("span", { class: "ss-big" }, fmt.int(t[team].shots), el("small", { text: "shots" })),
+      el("span", { class: "ss-sub", text: `${fmt.int(t[team].goals)} ${t[team].goals === 1 ? "goal" : "goals"} · ${fmt.dec1(avg)} m from goal on average` }));
+  }));
+
+  // every shot in match order; a row plays it like a marker does
+  const rows = [...game.stats.shots].sort((a, b) => a.start_frame - b.start_frame).map((s) => {
+    const clock = game.clock(sampleOf(s));
+    const tr = el("tr", { tabindex: 0, "aria-label": `${clock.label} ${clock.half}, ${TEAM_NAME[s.team]} ${shooter(s)}, ${outcome(s)}, ${fmt.dec1(s.distance_m)} m. Watch.` },
+      el("td", { class: "l", text: clock.label }),
+      el("td", { class: "l" }, el("span", { class: `key ${s.team}`, title: TEAM_NAME[s.team] }), shooter(s)),
+      el("td", { text: fmt.dec1(s.distance_m) }),
+      el("td", { class: s.goal ? "goal" : "", text: outcome(s) }));
+    tr.addEventListener("click", () => watch(s));
+    tr.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); watch(s); } });
+    return tr;
+  });
+  const list = el("div", { class: "shot-list" },
+    el("div", { class: "table-scroll" }, el("table", {},
+      el("thead", {}, el("tr", {}, el("th", { class: "l", scope: "col", text: "Time" }), el("th", { class: "l", scope: "col", text: "Player" }),
+        el("th", { scope: "col", text: "Metres" }), el("th", { scope: "col", text: "Outcome" }))),
+      el("tbody", {}, ...rows))));
+
+  $("#shotmap").replaceChildren(
+    el("figure", { class: "shots-map" }, pitch.root,
+      el("figcaption", { class: "fig-note", text: "Click a shot to watch it in the replay, from 5 s before." })),
+    el("div", { class: "shots-side" }, summary, list));
 }
 
 // ------------------------------------------------------------------ players
 const COLUMNS = [
   { key: "jersey", label: "Player", f: (v) => v, l: true },
-  { key: "minutes", label: "Min", f: fmt.int },
-  { key: "distance_m", label: "Dist km", f: fmt.km },
-  { key: "distance_per90_m", label: "km/90", f: fmt.km },
-  { key: "top_speed_kmh", label: "Top km/h", f: fmt.dec1 },
+  { key: "minutes", label: "Minutes", f: fmt.int },
+  { key: "distance_m", label: "Distance", unit: "km", f: fmt.km },
+  { key: "distance_per90_m", label: "Per 90", unit: "km", f: fmt.km },
+  { key: "top_speed_kmh", label: "Top speed", unit: "km/h", f: fmt.dec1 },
   { key: "sprints", label: "Sprints", f: fmt.int },
-  { key: "hsr_m", label: "HSR m", f: fmt.int },
-  { key: "passes", label: "Passes", f: fmt.int },
-  { key: "pass_accuracy", label: "Acc", f: fmt.pct },
-  { key: "progressive_passes", label: "Prog", f: fmt.int },
+  { key: "hsr_m", label: "HSR", unit: "m", f: fmt.int },
+  { key: "passes", label: "Passes", unit: "completed", f: fmt.int },
+  { key: "pass_accuracy", label: "Accuracy", unit: "passes", f: fmt.pct },
+  { key: "progressive_passes", label: "Progressive", unit: "passes", f: fmt.int },
   { key: "shots", label: "Shots", f: fmt.int },
   { key: "goals", label: "Goals", f: fmt.int },
 ];
@@ -318,7 +385,9 @@ export function renderPlayers(game) {
       });
     const head = el("tr", {}, ...COLUMNS.map((c) => {
       const th = el("th", { class: c.l ? "l" : "", scope: "col" },
-        el("button", { type: "button", text: c.label, onclick: () => { if (sortKey === c.key) asc = !asc; else { sortKey = c.key; asc = c.l; } drawTable(); } }));
+        el("button", { type: "button", "aria-label": `Sort by ${c.label}${c.unit ? ` (${c.unit})` : ""}`,
+          onclick: () => { if (sortKey === c.key) asc = !asc; else { sortKey = c.key; asc = c.l; } drawTable(); } },
+        el("span", { class: "th-label", text: c.label }), c.unit ? el("span", { class: "th-unit", text: c.unit }) : null));
       if (sortKey === c.key) th.setAttribute("aria-sort", asc ? "ascending" : "descending");
       return th;
     }));
@@ -333,7 +402,13 @@ export function renderPlayers(game) {
           else td.textContent = c.f(p[c.key]);
           return td;
         }));
-      const pick = () => { selected = p.player_id; drawTable(); drawDetail(); };
+      const pick = () => {
+        selected = p.player_id;
+        drawTable();
+        drawDetail();
+        // one column: the detail sits under the table, so bring it into view
+        if (window.matchMedia("(max-width: 1180px)").matches) $("#player-detail").scrollIntoView({ behavior: "smooth", block: "start" });
+      };
       tr.addEventListener("click", pick);
       tr.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
       return tr;
@@ -366,25 +441,26 @@ export function renderPlayers(game) {
     const zoneNames = { walk: "Walk", jog: "Jog", run: "Run", hsr: "High-speed", sprint: "Sprint" };
     const zoneRows = zones.map(([z, lo, hi]) => {
       const v = p[`dist_${z}_m`];
-      return el("div", { style: { display: "grid", gridTemplateColumns: "118px 1fr 56px", alignItems: "center", gap: "8px", fontSize: "13px" } },
-        el("span", { class: "muted", text: `${zoneNames[z]} ${hi == null ? `>${lo.toFixed(0)}` : `${lo.toFixed(0)}–${hi.toFixed(0)}`}` }),
-        el("span", { style: { display: "block", height: "12px" } },
-          el("span", { style: { display: "block", height: "12px", width: `${(v / zoneMax) * 100}%`, background: teamColor(p.team), borderRadius: "0 4px 4px 0", minWidth: v > 0 ? "2px" : "0" } })),
-        el("span", { style: { textAlign: "right", fontVariantNumeric: "tabular-nums" }, text: `${fmt.int(v)} m` }));
+      return el("div", { class: "zone-row" },
+        el("span", { class: "zone-name", text: `${zoneNames[z]} ${hi == null ? `>${lo.toFixed(0)}` : `${lo.toFixed(0)}–${hi.toFixed(0)}`}` }),
+        el("span", { class: `zone-bar ${p.team}`, "aria-hidden": "true" },
+          el("i", { style: { width: `${(v / zoneMax) * 100}%`, minWidth: v > 0 ? "2px" : "0" } })),
+        el("span", { class: "zone-val", text: `${fmt.int(v)} m` }));
     });
+    pitch.root.setAttribute("aria-label", `Heatmap of #${p.jersey}, attacking left to right`);
     $("#player-detail").replaceChildren(
-      el("h3", {}, el("span", { class: `key ${p.team}` }), `#${p.jersey} · ${TEAM_NAME[p.team]}${p.is_gk ? " · Goalkeeper" : p.position ? ` · ${p.position}` : ""}`),
-      el("div", { class: "small muted", text: `${fmt.int(p.minutes)} minutes${p.is_starter ? "" : " · substitute"}` }),
+      el("h3", { class: "pd-head" }, el("span", { class: `key ${p.team}` }), `#${p.jersey}${p.is_gk ? " · Goalkeeper" : p.position ? ` · ${p.position}` : ""}`),
+      el("div", { class: "pd-sub", text: `${TEAM_NAME[p.team]} · ${fmt.int(p.minutes)} minutes${p.is_starter ? "" : " · substitute"}` }),
       el("div", { class: "mini-stats" },
         ...[[`${fmt.km(p.distance_m)} km`, "distance"], [`${fmt.dec1(p.top_speed_kmh)}`, "top km/h"], [fmt.int(p.sprints), "sprints"],
           [fmt.int(p.passes), "passes"], [fmt.pct(p.pass_accuracy), "pass accuracy"], [fmt.int(p.progressive_passes), "progressive"]]
           .map(([v, l]) => el("div", {}, el("b", { text: v }), el("span", { text: l })))),
-      el("div", { class: "small", style: { fontWeight: "600", margin: "4px 0 6px" }, text: "Where they played (attacking left to right)" }),
+      el("h4", { class: "pd-section", text: "Where they played, attacking left to right" }),
       pitch.root,
       el("div", { class: "heat-legend" }, "Less time",
         el("span", { class: "ramp", style: { background: `linear-gradient(90deg, color-mix(in srgb, ${teamColor(p.team)} 10%, transparent), ${teamColor(p.team)})` } }), "More time"),
-      el("div", { class: "small", style: { fontWeight: "600", margin: "16px 0 8px" }, text: "Distance by speed zone (km/h)" }),
-      el("div", { style: { display: "grid", gap: "6px" } }, ...zoneRows),
+      el("h4", { class: "pd-section", text: "Distance by speed zone (km/h)" }),
+      el("div", { class: "zones" }, ...zoneRows),
     );
   };
 

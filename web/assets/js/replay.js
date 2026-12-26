@@ -237,7 +237,7 @@ export class Replay {
     }
 
     // Comet trails: wide and opaque at the player, thin and faint 2.4 s back
-    const R = Math.max(8 * this.pitch.dpr, 0.95 * s);
+    const R = Math.max(9 * this.pitch.dpr, 0.95 * s);
     if (this.options.trails) {
       ctx.lineCap = "round";
       for (let i = 0; i < g.nEntities; i++) {
@@ -293,7 +293,7 @@ export class Replay {
       ctx.stroke();
       if (this.options.numbers) {
         ctx.fillStyle = C.onFill;
-        ctx.font = `600 ${Math.round(R * 1.05)}px ${FONT}`;
+        ctx.font = `650 ${Math.round(Math.max(R * 1.05, 10 * this.pitch.dpr))}px ${FONT}`;
         ctx.fillText(String(p.jersey), X, Y + 0.5);
       }
       if (this.options.speed) {
@@ -366,7 +366,7 @@ export class Replay {
       const row = el("div", { class: "live-row" },
         el("div", { class: "lbl" }, el("b", { text: String(h) }), el("span", { text: label }), el("b", { text: String(a) })));
       if (share != null) {
-        row.append(el("div", { class: "share-bar", style: { marginTop: "4px" } },
+        row.append(el("div", { class: "share-bar" },
           el("span", { class: "h", style: { flex: String(Math.max(share, 0.001)) } }),
           el("span", { class: "a", style: { flex: String(Math.max(1 - share, 0.001)) } })));
       }
@@ -380,7 +380,7 @@ export class Replay {
       if (ev.type === "CHALLENGE") continue;
       items.push(el("li", { class: isGoal(ev) ? "goal" : "" },
         el("span", { class: "t", text: g.clock(ev.s).label.slice(0, 5) }),
-        el("span", { class: `key ${ev.team}`, style: { flex: "none", alignSelf: "center" } }),
+        el("span", { class: `key ${ev.team}`, title: TEAM_NAME[ev.team] }),
         el("span", { text: describe(ev) })));
     }
     $("#ticker").replaceChildren(...items);
